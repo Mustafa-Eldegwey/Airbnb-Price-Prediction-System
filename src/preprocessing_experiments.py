@@ -1,7 +1,10 @@
+import sys
+
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
+from sklearn.feature_selection import SelectKBest, f_regression
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -9,6 +12,7 @@ from sklearn.model_selection import GroupKFold, cross_validate
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
+from sklearn.tree import DecisionTreeRegressor
 
 from src.config import (
     CATEGORICAL_FEATURES,
@@ -19,6 +23,7 @@ from src.config import (
     RESULTS_DIR,
 )
 from src.data import get_features, get_train_test
+from src.features import ENGINEERED_NUMERIC_FEATURES, FeatureEngineer
 
 SCORING = {
     "rmse": "neg_root_mean_squared_error",
@@ -47,9 +52,13 @@ def build_preprocessor(
     pca_components=None,
     numeric_features=None,
     categorical_features=None,
+    engineer: bool = False,
+    select_k=None,
 ):
-    numeric_features = numeric_features or NUMERICAL_FEATURES
-    categorical_features = categorical_features or CATEGORICAL_FEATURES
+    numeric_features = list(numeric_features or NUMERICAL_FEATURES)
+    categorical_features = list(categorical_features or CATEGORICAL_FEATURES)
+    if engineer:
+        numeric_features = numeric_features + ENGINEERED_NUMERIC_FEATURES
     scalers = {
         "standard": StandardScaler(),
         "minmax": MinMaxScaler(),
@@ -73,14 +82,19 @@ def build_preprocessor(
             ("cat", categorical_pipeline, categorical_features),
         ]
     )
-    if pca_components is None:
+    steps = []
+    if engineer:
+        steps.append(("engineer", FeatureEngineer()))
+    steps.append(("columns", columns))
+    if select_k is not None:
+        steps.append(("select", SelectKBest(f_regression, k=select_k)))
+    if pca_components is not None:
+        steps.append(
+            ("pca", PCA(n_components=pca_components, random_state=RANDOM_STATE))
+        )
+    if len(steps) == 1:
         return columns
-    return Pipeline(
-        steps=[
-            ("columns", columns),
-            ("pca", PCA(n_components=pca_components, random_state=RANDOM_STATE)),
-        ]
-    )
+    return Pipeline(steps=steps)
 
 
 def cross_validate_model(model, train_df: pd.DataFrame) -> dict:
@@ -221,5 +235,82 @@ def run_e03() -> pd.DataFrame:
     return result
 
 
+def model_factories() -> dict:
+    return {
+        "Linear Regression": LinearRegression,
+        "Decision Tree": lambda: DecisionTreeRegressor(
+            max_depth=10, random_state=RANDOM_STATE
+        ),
+    }
+
+
+def run_e04() -> pd.DataFrame:
+    train_df, _ = get_train_test()
+    variants = {
+        "Original (10 features)": {},
+        "Original + engineered (14 features)": {"engineer": True},
+        "Engineered, without neighbourhood": {
+            "engineer": True,
+            "categorical_features": ["neighbourhood_group", "room_type"],
+        },
+        "Engineered + SelectKBest (k=50)": {"engineer": True, "select_k": 50},
+    }
+    rows = []
+    for model_name, make_model in model_factories().items():
+        for variant_name, options in variants.items():
+            model = Pipeline(
+                steps=[
+                    ("prep", build_preprocessor(**options)),
+                    ("model", make_model()),
+                ]
+            )
+            rows.append(
+                {
+                    "model": model_name,
+                    "features": variant_name,
+                    **cross_validate_model(model, train_df),
+                }
+            )
+    result = pd.DataFrame(rows).round(4)
+    save_result(result, "E04_feature_engineering.csv")
+    return result
+
+
+def run_e05() -> pd.DataFrame:
+    train_df, _ = get_train_test()
+    variants = {
+        "Without PCA": None,
+        "PCA (95% variance)": 0.95,
+        "PCA (50 components)": 50,
+        "PCA (20 components)": 20,
+    }
+    rows = []
+    for model_name, make_model in model_factories().items():
+        for variant_name, components in variants.items():
+            prep = build_preprocessor(pca_components=components)
+            n_features = prep.fit_transform(get_features(train_df)).shape[1]
+            model = Pipeline(steps=[("prep", prep), ("model", make_model())])
+            rows.append(
+                {
+                    "model": model_name,
+                    "setup": variant_name,
+                    "n_features": n_features,
+                    **cross_validate_model(model, train_df),
+                }
+            )
+    result = pd.DataFrame(rows).round(4)
+    save_result(result, "E05_pca.csv")
+    return result
+
+
 if __name__ == "__main__":
-    print(run_e03())
+    runners = {
+        "e01": run_e01,
+        "e02": run_e02,
+        "e03": run_e03,
+        "e04": run_e04,
+        "e05": run_e05,
+    }
+    for name in sys.argv[1:] or list(runners):
+        print(name.upper())
+        print(runners[name.lower()]())
