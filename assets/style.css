@@ -1,0 +1,82 @@
+.stApp {
+    background-color: #F5F7FA;
+}
+
+.block-container {
+    max-width: 1440px;
+    padding-top: 2.5rem;
+    padding-bottom: 3rem;
+}
+
+h1, h2, h3 {
+    color: #14283F;
+    letter-spacing: -0.6px;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #FFFFFF;
+    border-right: 1px solid #E2E8F0;
+}
+
+[data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 115px;
+}
+
+[data-testid="stMetricValue"] {
+    color: #14283F;
+    font-size: 30px;
+    font-weight: 600;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #64748B;
+}
+
+[data-testid="stDataFrame"] {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.stButton > button {
+    background-color: #087E83;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 10px 24px;
+    transition: background-color 0.2s ease;
+}
+
+.stButton > button:hover {
+    background-color: #06696D;
+    color: white;
+}
+
+.brand-name {
+    font-size: 27px;
+    font-weight: 750;
+    color: #14283F;
+    letter-spacing: -1px;
+}
+
+.brand-description {
+    color: #64748B;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+
+.page-description {
+    font-size: 15px;
+    color: #64748B;
+    margin-bottom: 24px;
+}
+
+@media (max-width: 768px) {
+    .block-container {
+        padding: 1.5rem 1rem;
+    }
+}
