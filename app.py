@@ -5,6 +5,11 @@ import plotly.express as px
 import streamlit as st
 
 from src.config import DATASET_PATH, FEATURES, BUDGET_LIMIT
+from src.ui import (
+    render_manual_prediction,
+    render_batch_prediction
+)
+from src.eda_dashboard import render_market_analysis
 
 st.set_page_config(
     page_title="StayScope | Airbnb Analytics",
@@ -311,6 +316,31 @@ elif page == "Dataset":
         )
 
 
+elif page == "Price Prediction":
+
+    render_manual_prediction(df, "regression")
+
+
+elif page == "Price Classification":
+
+    render_manual_prediction(df, "classification")
+
+
+elif page == "Property Segmentation":
+
+    render_manual_prediction(df, "clustering")
+
+
+elif page == "Batch Prediction":
+
+    render_batch_prediction(df)
+
+
+elif page == "Market Analysis":
+
+    render_market_analysis(df, style_chart)
+
+
 else:
 
     st.title(page)
@@ -319,3 +349,4 @@ else:
         "This module is currently being developed "
         "and will be connected to the evaluated models."
     )
+
