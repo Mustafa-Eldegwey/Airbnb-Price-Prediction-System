@@ -1,0 +1,5 @@
+method,rows_removed_per_fold,rmse,mae,r2
+Retain outliers,0.0,229.154,72.1735,0.1061
+IQR remove,1860.4,232.5517,61.7815,0.0789
+Z-score remove,243.4,229.24,64.4809,0.1058
+IQR cap,0.0,230.3467,62.8829,0.0968

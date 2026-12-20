@@ -1,0 +1,10 @@
+model,scaling,rmse,mae,r2
+Linear Regression,No scaling,229.154,72.1735,0.1061
+Linear Regression,Standardization,229.154,72.1735,0.1061
+Linear Regression,Min-Max,229.154,72.1735,0.1061
+Ridge,No scaling,228.9292,71.973,0.108
+Ridge,Standardization,228.9296,72.0136,0.108
+Ridge,Min-Max,228.9277,71.9816,0.108
+KNN,No scaling,255.4809,89.9256,-0.1289
+KNN,Standardization,242.7025,74.6226,-0.0059
+KNN,Min-Max,245.7583,75.5786,-0.035
