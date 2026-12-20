@@ -1,22 +1,24 @@
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
 from sklearn.impute import SimpleImputer
-from sklearn.linear_model import LinearRegression
+from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GroupKFold, cross_validate
+from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
 
 from src.config import (
     CATEGORICAL_FEATURES,
     CV_FOLDS,
     NUMERICAL_FEATURES,
+    RANDOM_STATE,
     REGRESSION_TARGET,
     RESULTS_DIR,
 )
 from src.data import get_features, get_train_test
-from src.preprocessing import build_preprocessor as base_preprocessor
 
 SCORING = {
     "rmse": "neg_root_mean_squared_error",
@@ -38,11 +40,25 @@ def load_train_with_missing() -> pd.DataFrame:
     return train_df
 
 
-def build_preprocessor(strategy: str, fill_value=None) -> ColumnTransformer:
+def build_preprocessor(
+    strategy: str = "median",
+    fill_value=None,
+    scaler: str = "standard",
+    pca_components=None,
+    numeric_features=None,
+    categorical_features=None,
+):
+    numeric_features = numeric_features or NUMERICAL_FEATURES
+    categorical_features = categorical_features or CATEGORICAL_FEATURES
+    scalers = {
+        "standard": StandardScaler(),
+        "minmax": MinMaxScaler(),
+        "none": "passthrough",
+    }
     numeric_pipeline = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy=strategy, fill_value=fill_value)),
-            ("scaler", StandardScaler()),
+            ("scaler", scalers[scaler]),
         ]
     )
     categorical_pipeline = Pipeline(
@@ -51,27 +67,45 @@ def build_preprocessor(strategy: str, fill_value=None) -> ColumnTransformer:
             ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]
     )
-    return ColumnTransformer(
+    columns = ColumnTransformer(
         transformers=[
-            ("num", numeric_pipeline, NUMERICAL_FEATURES),
-            ("cat", categorical_pipeline, CATEGORICAL_FEATURES),
+            ("num", numeric_pipeline, numeric_features),
+            ("cat", categorical_pipeline, categorical_features),
+        ]
+    )
+    if pca_components is None:
+        return columns
+    return Pipeline(
+        steps=[
+            ("columns", columns),
+            ("pca", PCA(n_components=pca_components, random_state=RANDOM_STATE)),
         ]
     )
 
 
+def cross_validate_model(model, train_df: pd.DataFrame) -> dict:
+    scores = cross_validate(
+        model,
+        get_features(train_df),
+        train_df[REGRESSION_TARGET],
+        groups=train_df["host_id"],
+        cv=GroupKFold(n_splits=CV_FOLDS),
+        scoring=SCORING,
+    )
+    return {
+        "rmse": -scores["test_rmse"].mean(),
+        "mae": -scores["test_mae"].mean(),
+        "r2": scores["test_r2"].mean(),
+    }
+
+
 def run_e01() -> pd.DataFrame:
     train_df = load_train_with_missing()
-    X = get_features(train_df)
-    y = train_df[REGRESSION_TARGET]
-    groups = train_df["host_id"]
-    cv = GroupKFold(n_splits=CV_FOLDS)
-
     options = {
         "Constant 0": ("constant", 0),
         "Median": ("median", None),
         "Mean": ("mean", None),
     }
-
     rows = []
     for name, (strategy, fill_value) in options.items():
         model = Pipeline(
@@ -80,18 +114,7 @@ def run_e01() -> pd.DataFrame:
                 ("model", LinearRegression()),
             ]
         )
-        scores = cross_validate(
-            model, X, y, groups=groups, cv=cv, scoring=SCORING
-        )
-        rows.append(
-            {
-                "method": name,
-                "rmse": -scores["test_rmse"].mean(),
-                "mae": -scores["test_mae"].mean(),
-                "r2": scores["test_r2"].mean(),
-            }
-        )
-
+        rows.append({"method": name, **cross_validate_model(model, train_df)})
     result = pd.DataFrame(rows).round(4)
     save_result(result, "E01_missing_values.csv")
     return result
@@ -137,7 +160,7 @@ def run_e02() -> pd.DataFrame:
 
             model = Pipeline(
                 steps=[
-                    ("prep", base_preprocessor()),
+                    ("prep", build_preprocessor()),
                     ("model", LinearRegression()),
                 ]
             )
@@ -165,7 +188,38 @@ def run_e02() -> pd.DataFrame:
     return result
 
 
+def run_e03() -> pd.DataFrame:
+    train_df, _ = get_train_test()
+    scalers = {
+        "No scaling": "none",
+        "Standardization": "standard",
+        "Min-Max": "minmax",
+    }
+    models = {
+        "Linear Regression": LinearRegression,
+        "Ridge": lambda: Ridge(alpha=1.0),
+        "KNN": lambda: KNeighborsRegressor(n_neighbors=5, n_jobs=-1),
+    }
+    rows = []
+    for model_name, make_model in models.items():
+        for scaler_name, scaler in scalers.items():
+            model = Pipeline(
+                steps=[
+                    ("prep", build_preprocessor(scaler=scaler)),
+                    ("model", make_model()),
+                ]
+            )
+            rows.append(
+                {
+                    "model": model_name,
+                    "scaling": scaler_name,
+                    **cross_validate_model(model, train_df),
+                }
+            )
+    result = pd.DataFrame(rows).round(4)
+    save_result(result, "E03_scaling.csv")
+    return result
+
+
 if __name__ == "__main__":
-    print(load_train_with_missing()["reviews_per_month"].isnull().sum())
-    print(run_e01())
-    print(run_e02())
+    print(run_e03())
