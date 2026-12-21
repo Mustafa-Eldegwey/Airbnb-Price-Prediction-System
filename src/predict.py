@@ -1,4 +1,5 @@
 import joblib
+from src.config import RESULTS_DIR
 import pandas as pd
 
 from src.config import (
@@ -61,16 +62,42 @@ def predict_price(data, model_name):
     })
 
 
+
 def classify_price(data, model_name):
 
     validated_data = validate_inputs(data)
 
     model = load_model("classification", model_name)
 
-    predictions = model.predict(validated_data)
-    probabilities = model.predict_proba(validated_data)
-
+    predictions_probabilities = model.predict_proba(validated_data)
     classes = list(model.classes_)
+
+    above_budget_probabilities = predictions_probabilities[
+        :, classes.index(1)
+    ]
+
+    metrics_path = (
+        RESULTS_DIR / "classification" / "metrics.csv"
+    )
+
+    metrics = pd.read_csv(metrics_path)
+
+    model_metrics = metrics[
+        metrics["model"] == model_name
+    ]
+
+    if model_metrics.empty:
+        raise ValueError(
+            f"Threshold not found for {model_name}."
+        )
+
+    threshold = float(
+        model_metrics.iloc[0]["selected_threshold"]
+    )
+
+    predictions = (
+        above_budget_probabilities >= threshold
+    ).astype(int)
 
     return pd.DataFrame({
         "predicted_class": predictions,
@@ -78,13 +105,12 @@ def classify_price(data, model_name):
             CLASS_LABELS[int(value)]
             for value in predictions
         ],
-        "within_budget_probability": probabilities[
+        "within_budget_probability": predictions_probabilities[
             :, classes.index(0)
         ],
-        "above_budget_probability": probabilities[
-            :, classes.index(1)
-        ]
+        "above_budget_probability": above_budget_probabilities,
     })
+
 
 
 def predict_cluster(data, model_name):
