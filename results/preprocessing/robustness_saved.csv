@@ -1,0 +1,61 @@
+task,model,perturbation,level,rmse,mae,r2,accuracy,f1,roc_auc,main_metric,main_metric_change_pct
+regression,Linear Regression,Missing values,0.0,207.8086,61.3332,0.1229,,,,207.8086,0.0
+regression,Decision Tree,Missing values,0.0,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Missing values,0.0,207.7529,68.0104,0.1233,,,,207.7529,0.0
+regression,Linear Regression,Missing values,0.05,208.9336,64.0351,0.1133,,,,208.9336,0.5414
+regression,Decision Tree,Missing values,0.05,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Missing values,0.05,208.7641,70.0085,0.1148,,,,208.7641,0.4867
+regression,Linear Regression,Missing values,0.1,210.0069,66.6371,0.1042,,,,210.0069,1.0579
+regression,Decision Tree,Missing values,0.1,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Missing values,0.1,209.7785,71.8385,0.1062,,,,209.7785,0.975
+regression,Linear Regression,Missing values,0.2,212.208,71.649,0.0853,,,,212.208,2.117
+regression,Decision Tree,Missing values,0.2,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Missing values,0.2,212.2705,75.6904,0.0848,,,,212.2705,2.1745
+regression,Linear Regression,Missing values,0.3,214.118,76.4738,0.0688,,,,214.118,3.0362
+regression,Decision Tree,Missing values,0.3,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Missing values,0.3,214.0644,78.999,0.0693,,,,214.0644,3.038
+regression,Linear Regression,Noise,0.0,207.8086,61.3332,0.1229,,,,207.8086,0.0
+regression,Decision Tree,Noise,0.0,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Noise,0.0,207.7529,68.0104,0.1233,,,,207.7529,0.0
+regression,Linear Regression,Noise,0.05,208.0538,61.9097,0.1208,,,,208.0538,0.118
+regression,Decision Tree,Noise,0.05,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Noise,0.05,207.9136,67.9828,0.122,,,,207.9136,0.0774
+regression,Linear Regression,Noise,0.1,208.0429,62.1279,0.1209,,,,208.0429,0.1128
+regression,Decision Tree,Noise,0.1,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Noise,0.1,208.1739,68.2392,0.1198,,,,208.1739,0.2027
+regression,Linear Regression,Noise,0.25,208.5507,63.0724,0.1166,,,,208.5507,0.3571
+regression,Decision Tree,Noise,0.25,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Noise,0.25,208.7025,69.1129,0.1153,,,,208.7025,0.4571
+regression,Linear Regression,Noise,0.5,210.0163,65.3108,0.1041,,,,210.0163,1.0624
+regression,Decision Tree,Noise,0.5,225.8897,86.0494,-0.0364,,,,225.8897,0.0
+regression,AdaBoost,Noise,0.5,210.1502,70.7637,0.103,,,,210.1502,1.1539
+classification,Logistic Regression,Missing values,0.0,,,,0.82,0.7026,0.886,0.7026,0.0
+classification,Decision Tree,Missing values,0.0,,,,0.7664,0.6314,0.7299,0.6314,0.0
+classification,AdaBoost,Missing values,0.0,,,,0.8119,0.6904,0.8827,0.6904,0.0
+classification,Logistic Regression,Missing values,0.05,,,,0.8064,0.6919,0.8726,0.6919,-1.5226
+classification,Decision Tree,Missing values,0.05,,,,0.7512,0.6155,0.718,0.6155,-2.5054
+classification,AdaBoost,Missing values,0.05,,,,0.7951,0.6589,0.8635,0.6589,-4.5616
+classification,Logistic Regression,Missing values,0.1,,,,0.7895,0.6784,0.8582,0.6784,-3.4404
+classification,Decision Tree,Missing values,0.1,,,,0.732,0.5967,0.7032,0.5967,-5.4912
+classification,AdaBoost,Missing values,0.1,,,,0.7791,0.6279,0.8451,0.6279,-9.0543
+classification,Logistic Regression,Missing values,0.2,,,,0.7537,0.6547,0.8297,0.6547,-6.8127
+classification,Decision Tree,Missing values,0.2,,,,0.7013,0.5715,0.6815,0.5715,-9.476
+classification,AdaBoost,Missing values,0.2,,,,0.7516,0.5719,0.8099,0.5719,-17.1658
+classification,Logistic Regression,Missing values,0.3,,,,0.7083,0.6269,0.7989,0.6269,-10.7783
+classification,Decision Tree,Missing values,0.3,,,,0.672,0.5531,0.6632,0.5531,-12.3968
+classification,AdaBoost,Missing values,0.3,,,,0.7304,0.5205,0.7773,0.5205,-24.6064
+classification,Logistic Regression,Noise,0.0,,,,0.82,0.7026,0.886,0.7026,0.0
+classification,Decision Tree,Noise,0.0,,,,0.7664,0.6314,0.7299,0.6314,0.0
+classification,AdaBoost,Noise,0.0,,,,0.8119,0.6904,0.8827,0.6904,0.0
+classification,Logistic Regression,Noise,0.05,,,,0.8189,0.7028,0.8836,0.7028,0.0202
+classification,Decision Tree,Noise,0.05,,,,0.7482,0.6058,0.711,0.6058,-4.0537
+classification,AdaBoost,Noise,0.05,,,,0.8096,0.6878,0.8808,0.6878,-0.3859
+classification,Logistic Regression,Noise,0.1,,,,0.8176,0.702,0.8827,0.702,-0.0837
+classification,Decision Tree,Noise,0.1,,,,0.7364,0.59,0.6992,0.59,-6.55
+classification,AdaBoost,Noise,0.1,,,,0.8073,0.6829,0.8771,0.6829,-1.0932
+classification,Logistic Regression,Noise,0.25,,,,0.8131,0.697,0.8796,0.697,-0.8024
+classification,Decision Tree,Noise,0.25,,,,0.7105,0.5474,0.6679,0.5474,-13.2935
+classification,AdaBoost,Noise,0.25,,,,0.7982,0.6625,0.8654,0.6625,-4.0462
+classification,Logistic Regression,Noise,0.5,,,,0.8072,0.6855,0.8726,0.6855,-2.4413
+classification,Decision Tree,Noise,0.5,,,,0.6968,0.5262,0.6523,0.5262,-16.6597
+classification,AdaBoost,Noise,0.5,,,,0.7779,0.6171,0.8439,0.6171,-10.6181

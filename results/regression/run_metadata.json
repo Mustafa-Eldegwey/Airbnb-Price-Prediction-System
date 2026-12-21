@@ -1,0 +1,160 @@
+{
+  "run_finished_at": "2026-12-21 21:48:11",
+  "run_seconds": 769.8,
+  "status": "team shared pipeline - final",
+  "preprocessing_source": "team",
+  "pipeline": {
+    "data_module": "src/data.py",
+    "preprocessing_module": "src/preprocessing.py",
+    "engineered_features": [
+      "distance_to_center_km",
+      "is_long_stay",
+      "has_reviews",
+      "is_multi_listing_host"
+    ],
+    "dropped_vs_provisional": [
+      "days_since_last_review",
+      "has_reviews (from last_review)"
+    ]
+  },
+  "feature_contract": {
+    "numeric": [
+      "latitude",
+      "longitude",
+      "minimum_nights",
+      "number_of_reviews",
+      "reviews_per_month",
+      "calculated_host_listings_count",
+      "availability_365"
+    ],
+    "categorical": [
+      "neighbourhood_group",
+      "neighbourhood",
+      "room_type"
+    ],
+    "source": "src/config.py (team shared feature list)"
+  },
+  "target_transform": "log1p",
+  "scale": "standard",
+  "random_state": 42,
+  "cv": {
+    "type": "GroupKFold",
+    "folds": 5,
+    "group": "host_id"
+  },
+  "dataset": {
+    "path": "C:\\Users\\MusStaFa\\Airbnb-Price-Prediction-System\\data\\raw\\AB_NYC_2019.csv",
+    "md5": "f772a1d8d29bae6e7a9beac0ae880a2b",
+    "rows": 48895,
+    "columns": 16,
+    "column_names": [
+      "id",
+      "name",
+      "host_id",
+      "host_name",
+      "neighbourhood_group",
+      "neighbourhood",
+      "latitude",
+      "longitude",
+      "room_type",
+      "price",
+      "minimum_nights",
+      "number_of_reviews",
+      "last_review",
+      "reviews_per_month",
+      "calculated_host_listings_count",
+      "availability_365"
+    ],
+    "size_bytes": 7077973
+  },
+  "cleaning": {
+    "rows_raw": 48895,
+    "duplicate_rows_dropped": 0,
+    "non_positive_price_dropped": 11,
+    "rows_clean": 48884,
+    "columns_dropped": [
+      "id",
+      "name",
+      "host_name",
+      "last_review"
+    ],
+    "column_added": "price_category (price > 150, the classification target; never a regression input)",
+    "target": "price",
+    "price_mean": 152.76,
+    "price_median": 106.0,
+    "price_max": 10000
+  },
+  "split": {
+    "rows_train": 39140,
+    "rows_test": 9744,
+    "test_fraction": 0.1993,
+    "hosts_train": 29964,
+    "hosts_test": 7491,
+    "host_overlap_between_train_and_test": 0,
+    "random_state": 42,
+    "test_size": 0.2,
+    "splitter": "sklearn.model_selection.GroupShuffleSplit on host_id (src/data.get_train_test)"
+  },
+  "tuned_params": {
+    "linear_regression": {
+      "note": "LinearRegression has no hyperparameters to tune; its default form is the tuned form. Adding Ridge/Lasso or polynomial terms would be a different model, outside the brief."
+    },
+    "decision_tree": {
+      "model__regressor__max_depth": 8,
+      "model__regressor__min_samples_leaf": 20,
+      "model__regressor__ccp_alpha": 0.18167222322532217
+    },
+    "adaboost": {
+      "model__regressor__n_estimators": 200,
+      "model__regressor__loss": "exponential",
+      "model__regressor__learning_rate": 0.05
+    }
+  },
+  "search_reports": {
+    "decision_tree": {
+      "best_cv_rmse": 228.0832072428722,
+      "best_params": {
+        "model__regressor__max_depth": 8,
+        "model__regressor__min_samples_leaf": 20
+      },
+      "n_candidates": 21,
+      "search": "GridSearchCV",
+      "pruning": {
+        "ccp_alpha": 0.18167222322532217,
+        "cv_rmse_after_pruning": 240.09775491131995,
+        "n_alphas_tested": 8
+      }
+    },
+    "adaboost": {
+      "best_cv_rmse": 228.66199973752086,
+      "best_params": {
+        "model__regressor__n_estimators": 200,
+        "model__regressor__loss": "exponential",
+        "model__regressor__learning_rate": 0.05
+      },
+      "n_candidates": 4,
+      "search": "RandomizedSearchCV"
+    }
+  },
+  "saved_models": {
+    "linear_regression": {
+      "path": "models/regression\\linear_regression.joblib",
+      "file_kb": 8.1
+    },
+    "decision_tree": {
+      "path": "models/regression\\decision_tree.joblib",
+      "file_kb": 4.6
+    },
+    "adaboost": {
+      "path": "models/regression\\adaboost.joblib",
+      "file_kb": 90.2
+    }
+  },
+  "environment": {
+    "python": "3.14.6",
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "platform": "Windows-11-10.0.26100-SP0"
+  }
+}

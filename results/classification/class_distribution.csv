@@ -1,0 +1,7 @@
+split,class,class_name,count,percentage
+Training,0,Within Budget,21823,69.81126039667306
+Training,1,Above Budget,9437,30.188739603326937
+Validation,0,Within Budget,5474,69.46700507614213
+Validation,1,Above Budget,2406,30.53299492385787
+Test,0,Within Budget,6649,68.23686371100163
+Test,1,Above Budget,3095,31.763136288998357

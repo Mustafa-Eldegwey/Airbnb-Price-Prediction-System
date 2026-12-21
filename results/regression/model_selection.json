@@ -1,0 +1,27 @@
+{
+  "selected_model": "adaboost",
+  "selected_display_name": "AdaBoost",
+  "criterion": "lowest mean grouped 5-fold CV RMSE on the training set (validation), not the test set",
+  "cv_rmse_mean": 228.662,
+  "cv_rmse_std": 37.078,
+  "test_set_used_for_selection": false,
+  "all_candidates": [
+    {
+      "model": "linear_regression",
+      "cv_rmse_mean": 228.878,
+      "cv_rmse_std": 37.293
+    },
+    {
+      "model": "decision_tree",
+      "cv_rmse_mean": 240.098,
+      "cv_rmse_std": 34.303
+    },
+    {
+      "model": "adaboost",
+      "cv_rmse_mean": 228.662,
+      "cv_rmse_std": 37.078
+    }
+  ],
+  "saved_as": "models/regression\\best_regression_model.joblib",
+  "caveat": "the tuned models were chosen on this same CV, so these CV numbers are slightly optimistic; nested CV would be the strict version of this comparison."
+}

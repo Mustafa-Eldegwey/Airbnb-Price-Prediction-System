@@ -42,8 +42,8 @@ CLASS_LABELS = {
 
 REGRESSION_MODELS = {
     "Linear Regression": MODELS_DIR / "regression" / "linear_regression.joblib",
-    "Decision Tree": MODELS_DIR / "regression" / "decision_tree_regressor.joblib",
-    "AdaBoost": MODELS_DIR / "regression" / "adaboost_regressor.joblib"
+    "Decision Tree": MODELS_DIR / "regression" / "decision_tree.joblib",
+    "AdaBoost": MODELS_DIR / "regression" / "adaboost.joblib"
 }
 
 CLASSIFICATION_MODELS = {
