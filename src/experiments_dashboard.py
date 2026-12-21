@@ -3,6 +3,13 @@ import plotly.express as px
 import streamlit as st
 
 from src.config import RESULTS_DIR
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix
+)
 
 
 PREPROCESSING_DIR = RESULTS_DIR / "preprocessing"
@@ -145,6 +152,96 @@ def render_experiment(
         data,
         use_container_width=True,
         hide_index=True
+    )
+    
+def render_dynamic_threshold(style_chart):
+
+    st.subheader("Dynamic Decision Threshold")
+
+    path = RESULTS_DIR / "classification" / "validation_probabilities.csv"
+
+    if not path.exists():
+
+        st.warning("Validation probabilities are not available.")
+        return
+
+    data = pd.read_csv(path)
+
+    model = st.selectbox(
+        "Classification Model",
+        data["model"].unique()
+    )
+
+    selected = data[data["model"] == model]
+
+    threshold = st.slider(
+        "Decision Threshold",
+        min_value=0.0,
+        max_value=1.0,
+        value=0.5,
+        step=0.01
+    )
+
+    actual = selected["actual_label"]
+
+    predicted = (
+        selected["above_budget_probability"] >= threshold
+    ).astype(int)
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Accuracy",
+        f"{accuracy_score(actual, predicted):.2%}"
+    )
+
+    col2.metric(
+        "Precision",
+        f"{precision_score(actual, predicted, zero_division=0):.2%}"
+    )
+
+    col3.metric(
+        "Recall",
+        f"{recall_score(actual, predicted, zero_division=0):.2%}"
+    )
+
+    col4.metric(
+        "F1-Score",
+        f"{f1_score(actual, predicted, zero_division=0):.2%}"
+    )
+
+    matrix = confusion_matrix(
+        actual,
+        predicted,
+        labels=[0, 1]
+    )
+
+    fig = px.imshow(
+        matrix,
+        text_auto=True,
+        x=["Within Budget", "Above Budget"],
+        y=["Within Budget", "Above Budget"],
+        labels={
+            "x": "Predicted Class",
+            "y": "Actual Class",
+            "color": "Listings"
+        },
+        color_continuous_scale=[
+            "#D9F0EF",
+            "#087E83",
+            "#14283F"
+        ]
+    )
+
+    st.subheader("Confusion Matrix")
+
+    st.plotly_chart(
+        style_chart(fig),
+        use_container_width=True
+    )
+
+    st.caption(
+        "Results are calculated using labeled validation data."
     )
 
 
@@ -420,24 +517,20 @@ def render_experiments_dashboard(style_chart):
 
     st.title("Experimental Analysis")
 
-    st.caption(
-        "Compare preprocessing strategies and evaluate "
-        "machine learning model robustness."
-    )
-
-    preprocessing_tab, robustness_tab = st.tabs([
+    preprocessing_tab, robustness_tab, threshold_tab = st.tabs([
         "Preprocessing Experiments",
-        "Robustness Testing"
+        "Robustness Testing",
+        "Dynamic Threshold"
     ])
 
     with preprocessing_tab:
 
-        render_preprocessing_experiments(
-            style_chart
-        )
+        render_preprocessing_experiments(style_chart)
 
     with robustness_tab:
 
-        render_robustness_testing(
-            style_chart
-        )
+        render_robustness_testing(style_chart)
+
+    with threshold_tab:
+
+        render_dynamic_threshold(style_chart)
