@@ -12,6 +12,7 @@ from src.ui import (
 from src.eda_dashboard import render_market_analysis
 from src.clustering_dashboard import render_clustering_dashboard
 from src.experiments_dashboard import render_experiments_dashboard
+from src.comparison_dashboard import render_model_comparison
 
 st.set_page_config(
     page_title="StayScope | Airbnb Analytics",
@@ -346,6 +347,10 @@ elif page == "Market Analysis":
 elif page == "Experiments":
 
     render_experiments_dashboard(style_chart)
+
+elif page == "Model Comparison":
+
+    render_model_comparison(style_chart)
 
 else:
 
