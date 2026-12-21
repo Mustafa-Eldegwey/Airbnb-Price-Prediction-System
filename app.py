@@ -10,6 +10,7 @@ from src.ui import (
     render_batch_prediction
 )
 from src.eda_dashboard import render_market_analysis
+from src.clustering_dashboard import render_clustering_dashboard
 
 st.set_page_config(
     page_title="StayScope | Airbnb Analytics",
@@ -328,7 +329,7 @@ elif page == "Price Classification":
 
 elif page == "Property Segmentation":
 
-    render_manual_prediction(df, "clustering")
+    render_clustering_dashboard(df, style_chart)
 
 
 elif page == "Batch Prediction":
