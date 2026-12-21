@@ -102,7 +102,7 @@
     "decision_tree": {
       "model__regressor__max_depth": 8,
       "model__regressor__min_samples_leaf": 20,
-      "model__regressor__ccp_alpha": 0.18167222322532217
+      "model__regressor__ccp_alpha": 7.766436547980806e-05
     },
     "adaboost": {
       "model__regressor__n_estimators": 200,
@@ -120,9 +120,14 @@
       "n_candidates": 21,
       "search": "GridSearchCV",
       "pruning": {
-        "ccp_alpha": 0.18167222322532217,
-        "cv_rmse_after_pruning": 240.09775491131995,
-        "n_alphas_tested": 8
+        "ccp_alpha": 7.766436547980806e-05,
+        "cv_rmse_after_pruning": 228.02591300249182,
+        "cv_rmse_unpruned": 228.08410655744433,
+        "n_alphas_tested": 21,
+        "path_built_on": {
+          "max_depth": 8,
+          "min_samples_leaf": 20
+        }
       }
     },
     "adaboost": {

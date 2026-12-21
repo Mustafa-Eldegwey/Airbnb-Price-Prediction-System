@@ -1,4 +1,4 @@
 model,cv_rmse_mean,cv_rmse_std
 linear_regression,228.878,37.293
-decision_tree,240.098,34.303
+decision_tree,228.025,37.068
 adaboost,228.662,37.078

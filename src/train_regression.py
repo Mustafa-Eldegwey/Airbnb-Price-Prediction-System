@@ -369,33 +369,53 @@ def tune_adaboost(X_train, y_train, groups, preprocessor, target_transform,
 
 
 def prune_decision_tree(X_train, y_train, groups, preprocessor, target_transform,
-                        base_params: Dict[str, object], folds: int, n_jobs: int) -> Dict[str, object]:
+                        base_params: Dict[str, object], folds: int, n_jobs: int,
+                        max_candidates: int = 20) -> Dict[str, object]:
     """Cost-complexity pruning (post-pruning), the second half of Task 3.
 
     Pre-pruning = the max_depth / min_samples_leaf grid above.
-    Post-pruning = grow a full tree, then cut branches with ccp_alpha chosen on
-    grouped 5-fold CV. The chosen alpha is fed back into the final pipeline.
+    Post-pruning = walk the pruning path of the tree the grid search actually
+    chose, and cut it at the ccp_alpha with the best grouped 5-fold CV RMSE.
+
+    Two things have to hold for the chosen alpha to mean anything:
+
+    * the path must come from the tuned tree's own shape. A fully grown tree's
+      alphas live on a different scale, and its largest alpha is always the one
+      that prunes everything back to the root, so a search over that path ends
+      up choosing "delete the tree" whenever the full tree overfits;
+    * alpha = 0 (the tuned tree, unpruned) is a candidate like any other, so a
+      pruned tree is only kept when it actually beats the tree it prunes.
     """
     prep = preprocessor
     X_prepared = prep.fit_transform(X_train)
-    full_tree = DecisionTreeRegressor(
-        random_state=D.RANDOM_STATE,
-        min_samples_leaf=base_params.get("model__regressor__min_samples_leaf", 1),
-    )
     func, inverse = D.target_transform(target_transform)
-    path = full_tree.cost_complexity_pruning_path(X_prepared, func(y_train.values))
+    max_depth = base_params.get("model__regressor__max_depth")
+    min_samples_leaf = base_params.get("model__regressor__min_samples_leaf", 1)
+
+    def tuned_tree(alpha: float) -> DecisionTreeRegressor:
+        """The grid search's tree, with the pruning alpha under test."""
+        return DecisionTreeRegressor(
+            random_state=D.RANDOM_STATE,
+            max_depth=None if max_depth is None else int(max_depth),
+            min_samples_leaf=int(min_samples_leaf),
+            ccp_alpha=float(alpha),
+        )
+
+    path = tuned_tree(0.0).cost_complexity_pruning_path(X_prepared, func(y_train.values))
     alphas = np.unique(path.ccp_alphas)
     alphas = alphas[alphas > 0]
     if len(alphas) == 0:
         return {"ccp_alpha": 0.0, "note": "no positive alpha available"}
-    if len(alphas) > 8:
-        idx = np.unique(np.linspace(0, len(alphas) - 1, 8).astype(int))
+    if len(alphas) > max_candidates:
+        idx = np.unique(np.linspace(0, len(alphas) - 1, max_candidates).astype(int))
         alphas = alphas[idx]
+    # alpha = 0 goes first: it is the baseline every pruned tree has to beat.
+    alphas = np.concatenate(([0.0], alphas))
 
     records = []
     for alpha in alphas:
         candidate = TransformedTargetRegressor(
-            regressor=DecisionTreeRegressor(random_state=D.RANDOM_STATE, ccp_alpha=float(alpha)),
+            regressor=tuned_tree(alpha),
             func=func,
             inverse_func=inverse,
         )
@@ -409,15 +429,20 @@ def prune_decision_tree(X_train, y_train, groups, preprocessor, target_transform
             n_jobs=n_jobs,
         )
         records.append({"ccp_alpha": float(alpha), "cv_rmse": float(-scores.mean())})
-    best = min(records, key=lambda r: r["cv_rmse"])
+    # ties go to the smaller alpha, i.e. to the tree that is pruned less.
+    best = min(records, key=lambda r: (r["cv_rmse"], r["ccp_alpha"]))
     return {
         "ccp_alpha": best["ccp_alpha"],
         "cv_rmse": best["cv_rmse"],
         "candidates": records,
         "n_alphas_tested": len(records),
         "unpruned_cv_rmse_at_alpha_0": next(
-            (r["cv_rmse"] for r in records), None
+            (r["cv_rmse"] for r in records if r["ccp_alpha"] == 0.0), None
         ),
+        "path_built_on": {
+            "max_depth": None if max_depth is None else int(max_depth),
+            "min_samples_leaf": int(min_samples_leaf),
+        },
     }
 
 
@@ -569,8 +594,10 @@ def main(argv: List[str] | None = None) -> int:
             make_preprocessor(args, numeric, categorical),
             args.target_transform, dt_best, args.cv, args.n_jobs,
         )
+        baseline = pruning.get("unpruned_cv_rmse_at_alpha_0")
         print(f"  chosen ccp_alpha = {pruning['ccp_alpha']:.6g}  "
-              f"cv_rmse = ${pruning['cv_rmse']:.2f}")
+              f"cv_rmse = ${pruning['cv_rmse']:.2f}"
+              + (f"  (unpruned tuned tree: ${baseline:.2f})" if baseline is not None else ""))
         pd.DataFrame(pruning.get("candidates", [])).to_csv(
             os.path.join(tabledir, "decision_tree_pruning_path.csv"), index=False
         )
@@ -578,7 +605,9 @@ def main(argv: List[str] | None = None) -> int:
         search_reports["decision_tree"]["pruning"] = {
             "ccp_alpha": pruning["ccp_alpha"],
             "cv_rmse_after_pruning": pruning["cv_rmse"],
+            "cv_rmse_unpruned": pruning.get("unpruned_cv_rmse_at_alpha_0"),
             "n_alphas_tested": pruning["n_alphas_tested"],
+            "path_built_on": pruning.get("path_built_on"),
         }
     else:
         pruning = {}
