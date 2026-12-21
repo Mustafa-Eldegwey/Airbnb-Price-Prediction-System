@@ -1,9 +1,9 @@
 {
-  "selected_model": "adaboost",
-  "selected_display_name": "AdaBoost",
+  "selected_model": "decision_tree",
+  "selected_display_name": "Decision Tree",
   "criterion": "lowest mean grouped 5-fold CV RMSE on the training set (validation), not the test set",
-  "cv_rmse_mean": 228.662,
-  "cv_rmse_std": 37.078,
+  "cv_rmse_mean": 228.025,
+  "cv_rmse_std": 37.068,
   "test_set_used_for_selection": false,
   "all_candidates": [
     {
@@ -13,8 +13,8 @@
     },
     {
       "model": "decision_tree",
-      "cv_rmse_mean": 240.098,
-      "cv_rmse_std": 34.303
+      "cv_rmse_mean": 228.025,
+      "cv_rmse_std": 37.068
     },
     {
       "model": "adaboost",
