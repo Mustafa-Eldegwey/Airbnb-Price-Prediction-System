@@ -11,9 +11,15 @@ Tasks covered (team plan, section 04 "Shahd Abdelaziz"):
   Task 8  models saved with joblib together with their preprocessing
   Bonus   automatic model selection on validation RMSE (never on the test set)
 
+Preprocessing: by default the three models are trained on the team's shared
+pipeline (``src/data.py`` for loading, cleaning and the grouped split,
+``src/preprocessing.py`` for imputation, scaling, encoding and the engineered
+features). The regression track's own provisional stand-in is still reachable
+with ``--preprocessor provisional``, for comparison only.
+
 Run from the repository root:
 
-    python src/train_regression.py --data data/raw/AB_NYC_2019.csv
+    python src/train_regression.py
 
 Everything it prints is also written to results/regression/ so the numbers in
 the report can be traced back to a file.
@@ -55,6 +61,7 @@ from sklearn.tree import DecisionTreeRegressor, plot_tree
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.regression import contract as D  # noqa: E402
+from src.regression import team_pipeline as T  # noqa: E402
 from src.regression.provisional_preprocessing import resolve_preprocessor  # noqa: E402
 
 MODEL_NAMES = ["linear_regression", "decision_tree", "adaboost"]
@@ -107,6 +114,18 @@ def build_pipeline(regressor, preprocessor, target_transform: str) -> Pipeline:
     func, inverse = D.target_transform(target_transform)
     wrapped = TransformedTargetRegressor(regressor=regressor, func=func, inverse_func=inverse)
     return Pipeline([("preprocess", preprocessor), ("model", wrapped)])
+
+
+def make_preprocessor(args, numeric=None, categorical=None):
+    """The preprocessing step for this run.
+
+    team / shared -> the shared pipeline from ``src/preprocessing.py``. It takes
+    no arguments, so the ``--scale`` switch does not apply to it.
+    provisional   -> this track's stand-in, with the scale/PCA switches.
+    """
+    if args.preprocessor in ("team", "shared"):
+        return resolve_preprocessor("team")
+    return resolve_preprocessor("provisional", numeric, categorical, scale=args.scale)
 
 
 def fresh_model(name: str):
@@ -234,7 +253,13 @@ def fig_tree(pipeline: Pipeline, path: str, max_depth: int = 3):
     try:
         names = list(prep.get_feature_names_out())
     except Exception:
-        names = None
+        # The shared pipeline's FeatureEngineer does not implement
+        # get_feature_names_out, so ask the column transformer directly: it sits
+        # after the engineer step and names every column the tree sees.
+        try:
+            names = list(prep.named_steps["columns"].get_feature_names_out())
+        except Exception:
+            names = None
     fig, ax = plt.subplots(figsize=(16, 8))
     plot_tree(
         regressor,
@@ -405,7 +430,13 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--outdir", default="results/regression")
     parser.add_argument("--modeldir", default="models/regression")
     parser.add_argument("--target-transform", choices=["log1p", "raw"], default="log1p")
-    parser.add_argument("--preprocessor", choices=["provisional", "shared"], default="provisional")
+    parser.add_argument(
+        "--preprocessor",
+        choices=["team", "shared", "provisional"],
+        default="team",
+        help="team/shared = the shared pipeline in src/preprocessing.py (default); "
+             "provisional = the regression track's own stand-in, for comparison only",
+    )
     parser.add_argument("--scale", choices=["standard", "minmax", "none"], default="standard")
     parser.add_argument("--cv", type=int, default=D.CV_FOLDS)
     parser.add_argument("--n-iter", type=int, default=4, help="RandomizedSearchCV iterations for AdaBoost")
@@ -427,31 +458,56 @@ def main(argv: List[str] | None = None) -> int:
     print("=" * 78)
 
     # 1. data ---------------------------------------------------------------
-    fingerprint = D.dataset_fingerprint(args.data)
-    df_raw = D.load_raw(args.data)
-    df, clean_report = D.base_clean(df_raw)
-    train_df, test_df, split_report = D.group_split(df)
-    numeric, categorical, contract_source = D.load_feature_contract()
-    X_train, y_train = D.feature_frame(train_df, numeric, categorical)
-    X_test, y_test = D.feature_frame(test_df, numeric, categorical)
-    groups_train = train_df[D.GROUP_COL].values
+    using_team = args.preprocessor in ("team", "shared")
+    engineered: List[str] = []
+    if using_team:
+        team = T.load_data()
+        train_df, test_df = team["train_df"], team["test_df"]
+        clean_report, split_report = team["cleaning"], team["split"]
+        numeric = team["feature_contract"]["numeric"]
+        categorical = team["feature_contract"]["categorical"]
+        contract_source = team["feature_contract"]["source"]
+        engineered = team["feature_contract"]["engineered_numeric"]
+        X_train, y_train = T.input_frame(train_df), T.target_series(train_df)
+        X_test, y_test = T.input_frame(test_df), T.target_series(test_df)
+        data_path = team["dataset_path"]
+    else:
+        data_path = args.data
+        df_raw = D.load_raw(args.data)
+        df, clean_report = D.base_clean(df_raw)
+        train_df, test_df, split_report = D.group_split(df)
+        numeric, categorical, contract_source = D.load_feature_contract()
+        X_train, y_train = D.feature_frame(train_df, numeric, categorical)
+        X_test, y_test = D.feature_frame(test_df, numeric, categorical)
+    groups_train = train_df[T.GROUP_COL].values
+    fingerprint = D.dataset_fingerprint(data_path)
 
+    duplicates = clean_report.get("duplicate_ids_dropped", clean_report.get("duplicate_rows_dropped", 0))
+    non_positive = clean_report["non_positive_price_dropped"]
+
+    print("pipeline     : " + (
+        "team shared pipeline (src/data.py + src/preprocessing.py)" if using_team
+        else "PROVISIONAL stand-in (src/regression/provisional_preprocessing.py)"
+    ))
     print(f"dataset      : {fingerprint['rows']} rows x {fingerprint['columns']} cols  md5={fingerprint['md5'][:12]}")
     print(f"after clean  : {clean_report['rows_clean']} rows "
-          f"(dropped {clean_report['duplicate_ids_dropped']} duplicates, "
-          f"{clean_report['non_positive_price_dropped']} non-positive prices)")
+          f"(dropped {duplicates} duplicates, {non_positive} non-positive prices)")
     print(f"split        : {split_report['rows_train']} train / {split_report['rows_test']} test, "
           f"host overlap = {split_report['host_overlap_between_train_and_test']}")
     print(f"features     : {len(numeric)} numeric + {len(categorical)} categorical "
-          f"({contract_source})")
+          f"({contract_source})"
+          + (f" + {len(engineered)} engineered inside the pipeline" if engineered else ""))
     print(f"target       : {D.TARGET}, transform = {args.target_transform}")
+    if using_team and args.scale != "standard":
+        print(f"note         : --scale {args.scale} is ignored by the shared pipeline "
+              "(it owns its own scalers)")
 
     # 2. default models -----------------------------------------------------
     print("\n[1/5] default models on the test set")
     default_rows = []
     default_pipes = {}
     for name in MODEL_NAMES:
-        prep = resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale)
+        prep = make_preprocessor(args, numeric, categorical)
         pipe = build_pipeline(fresh_model(name), prep, args.target_transform)
         row = evaluate(name, pipe, X_train, y_train, X_test, y_test)
         default_rows.append(row)
@@ -474,7 +530,7 @@ def main(argv: List[str] | None = None) -> int:
     if not args.skip_tuning:
         dt_best, dt_search = tune_decision_tree(
             X_train, y_train, groups_train,
-            resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale),
+            make_preprocessor(args, numeric, categorical),
             args.target_transform, args.cv, args.n_jobs, args.quick,
         )
         print(f"  decision tree  best: {dt_best}  cv_rmse=${-dt_search.best_score_:.2f}")
@@ -491,7 +547,7 @@ def main(argv: List[str] | None = None) -> int:
 
         ada_best, ada_search = tune_adaboost(
             X_train, y_train, groups_train,
-            resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale),
+            make_preprocessor(args, numeric, categorical),
             args.target_transform, args.cv, args.n_jobs, args.n_iter, args.quick,
         )
         print(f"  adaboost       best: {ada_best}  cv_rmse=${-ada_search.best_score_:.2f}")
@@ -510,7 +566,7 @@ def main(argv: List[str] | None = None) -> int:
         print("\n[3/5] cost-complexity pruning of the decision tree")
         pruning = prune_decision_tree(
             X_train, y_train, groups_train,
-            resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale),
+            make_preprocessor(args, numeric, categorical),
             args.target_transform, dt_best, args.cv, args.n_jobs,
         )
         print(f"  chosen ccp_alpha = {pruning['ccp_alpha']:.6g}  "
@@ -533,7 +589,7 @@ def main(argv: List[str] | None = None) -> int:
     tuned_pipes = {}
     cv_rows = []
     for name in MODEL_NAMES:
-        prep = resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale)
+        prep = make_preprocessor(args, numeric, categorical)
         model = fresh_model(name)
         params = {k.replace("model__regressor__", ""): v for k, v in tuned_params.get(name, {}).items()
                   if k.startswith("model__regressor__")}
@@ -602,8 +658,17 @@ def main(argv: List[str] | None = None) -> int:
     metadata = {
         "run_finished_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "run_seconds": round(time.time() - started, 1),
-        "status": "provisional preprocessing - replace with the shared pipeline before final submission",
+        "status": ("team shared pipeline - final" if using_team
+                   else "provisional preprocessing - comparison run only, not for submission"),
         "preprocessing_source": args.preprocessor,
+        "pipeline": {
+            "data_module": "src/data.py" if using_team else "src/regression/contract.py",
+            "preprocessing_module": ("src/preprocessing.py" if using_team
+                                     else "src/regression/provisional_preprocessing.py"),
+            "engineered_features": engineered,
+            "dropped_vs_provisional": (["days_since_last_review", "has_reviews (from last_review)"]
+                                       if using_team else []),
+        },
         "feature_contract": {"numeric": numeric, "categorical": categorical, "source": contract_source},
         "target_transform": args.target_transform,
         "scale": args.scale,
