@@ -1,15 +1,18 @@
 """PROVISIONAL preprocessing owned by the regression track.
 
-Malak owns the shared preprocessing (branch ``feature/preprocessing``,
-tasks 1-9 in the team plan). This module is this track's own stand-in so the
-regression work can run before hers lands. It is not a copy of her work and it
-does not live at ``src/preprocessing.py`` - that path is hers. Swapping to the
-real one is a single flag:
+The shared preprocessing now exists at ``src/preprocessing.py`` (Malak's file,
+built on ``src/features.py`` and ``src/config.py``). It is the default for every
+regression script:
 
-    python src/train_regression.py --preprocessor shared
+    python src/train_regression.py                 # team pipeline (default)
+    python src/train_regression.py --preprocessor provisional   # this stand-in
 
-which imports ``src.preprocessing.build_preprocessor`` (her file) instead of
-this module. If her file is not there yet, the run stops with a clear message.
+The switch lives in ``resolve_preprocessor`` below, and the team pipeline is
+reached through ``src/regression/team_pipeline.py``. This module stays in the
+repository for one reason: its ``scale`` / ``use_pca`` switches are what the
+preprocessing experiments (E01-E05) run the regression models through, and the
+shared ``build_preprocessor()`` deliberately takes no arguments. Nothing here
+is a copy of, or a claim on, Malak's work.
 
 What this stand-in does (nothing more):
 
@@ -80,33 +83,34 @@ def build_preprocessor(numeric: List[str], categorical: List[str],
     return pre
 
 
-def resolve_preprocessor(kind: str = "provisional", numeric: List[str] | None = None,
+def resolve_preprocessor(kind: str = "team", numeric: List[str] | None = None,
                          categorical: List[str] | None = None, **kwargs):
     """Return the preprocessing step used by every regression pipeline.
 
-    kind="provisional" -> this track's stand-in (default)
-    kind="shared"      -> ``src/preprocessing.py``, Malak's file, which must
-                          expose build_preprocessor(numeric, categorical, **kwargs)
+    kind="team"        -> ``src/preprocessing.build_preprocessor()``, the shared
+                          pipeline. It takes no arguments: the shared module owns
+                          imputation, scaling, encoding and feature engineering.
+    kind="shared"      -> alias for "team", kept because the scripts used to say
+                          ``--preprocessor shared``.
+    kind="provisional" -> this track's stand-in, with the ``scale`` / ``use_pca``
+                          switches. Used by the preprocessing experiments only.
     """
     from . import contract as contract_mod
 
-    if numeric is None or categorical is None:
-        numeric, categorical, _ = contract_mod.load_feature_contract()
+    if kind in ("team", "shared"):
+        from . import team_pipeline
+
+        if kwargs:
+            raise ValueError(
+                "the team's build_preprocessor() takes no arguments; these "
+                f"switches only exist in the provisional stand-in: {sorted(kwargs)}. "
+                "Run with --preprocessor provisional for those experiments."
+            )
+        return team_pipeline.build_preprocessor()
 
     if kind == "provisional":
+        if numeric is None or categorical is None:
+            numeric, categorical, _ = contract_mod.load_feature_contract()
         return build_preprocessor(numeric, categorical, **kwargs)
-
-    if kind == "shared":
-        try:
-            from src import preprocessing as shared  # type: ignore
-        except ModuleNotFoundError as exc:
-            raise SystemExit(
-                "shared preprocessing not found. Malak's module belongs at "
-                "src/preprocessing.py and must expose "
-                "build_preprocessor(numeric, categorical, **kwargs); "
-                "then re-run with --preprocessor shared. "
-                f"(original error: {exc})"
-            ) from exc
-        return shared.build_preprocessor(numeric, categorical, **kwargs)
 
     raise ValueError(f"unknown preprocessor kind: {kind}")
