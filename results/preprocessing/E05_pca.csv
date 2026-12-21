@@ -3,7 +3,7 @@ Linear Regression,Without PCA,235,229.154,72.1735,0.1061
 Linear Regression,PCA (95% variance),23,229.6501,72.5224,0.1022
 Linear Regression,PCA (50 components),50,229.1993,71.9453,0.1055
 Linear Regression,PCA (20 components),20,229.6664,72.691,0.102
-Decision Tree,Without PCA,235,301.3656,72.1499,-0.6366
+Decision Tree,Without PCA,235,299.1183,72.0741,-0.5824
 Decision Tree,PCA (95% variance),23,302.9518,75.0649,-0.6394
 Decision Tree,PCA (50 components),50,283.1322,74.0829,-0.394
 Decision Tree,PCA (20 components),20,272.514,72.8789,-0.3096

@@ -22,7 +22,6 @@ def clean_data(df: pd.DataFrame) -> pd.DataFrame:
     df = df.drop_duplicates()
     df = df[df[REGRESSION_TARGET] > 0].copy()
     df = df.drop(columns=DROP_COLUMNS)
-    df["reviews_per_month"] = df["reviews_per_month"].fillna(0)
     df[CLASSIFICATION_TARGET] = (df[REGRESSION_TARGET] > BUDGET_LIMIT).astype(int)
     return df.reset_index(drop=True)
 

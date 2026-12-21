@@ -7,8 +7,19 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from src.config import CATEGORICAL_FEATURES, NUMERICAL_FEATURES, REGRESSION_TARGET
 from src.features import ENGINEERED_NUMERIC_FEATURES, FeatureEngineer
 
+REVIEWS_FEATURE = "reviews_per_month"
+OTHER_NUMERIC_FEATURES = [
+    feature for feature in NUMERICAL_FEATURES if feature != REVIEWS_FEATURE
+] + ENGINEERED_NUMERIC_FEATURES
+
 
 def build_preprocessor() -> Pipeline:
+    reviews_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="constant", fill_value=0)),
+            ("scaler", StandardScaler()),
+        ]
+    )
     numeric_pipeline = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="median")),
@@ -26,7 +37,8 @@ def build_preprocessor() -> Pipeline:
     )
     columns = ColumnTransformer(
         transformers=[
-            ("num", numeric_pipeline, NUMERICAL_FEATURES + ENGINEERED_NUMERIC_FEATURES),
+            ("reviews", reviews_pipeline, [REVIEWS_FEATURE]),
+            ("num", numeric_pipeline, OTHER_NUMERIC_FEATURES),
             ("cat", categorical_pipeline, CATEGORICAL_FEATURES),
         ]
     )

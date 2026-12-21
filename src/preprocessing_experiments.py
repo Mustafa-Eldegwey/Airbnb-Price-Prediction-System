@@ -11,7 +11,12 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GroupKFold, cross_validate
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
+from sklearn.preprocessing import (
+    MinMaxScaler,
+    OneHotEncoder,
+    OrdinalEncoder,
+    StandardScaler,
+)
 from sklearn.tree import DecisionTreeRegressor
 
 from src.config import (
@@ -24,6 +29,8 @@ from src.config import (
 )
 from src.data import get_features, get_train_test
 from src.features import ENGINEERED_NUMERIC_FEATURES, FeatureEngineer
+
+REVIEWS_FEATURE = "reviews_per_month"
 
 SCORING = {
     "rmse": "neg_root_mean_squared_error",
@@ -38,47 +45,56 @@ def save_result(result: pd.DataFrame, file_name: str) -> None:
     result.to_csv(out_dir / file_name, index=False)
 
 
-def load_train_with_missing() -> pd.DataFrame:
-    train_df, _ = get_train_test()
-    train_df = train_df.copy()
-    train_df.loc[train_df["number_of_reviews"] == 0, "reviews_per_month"] = np.nan
-    return train_df
-
-
 def build_preprocessor(
-    strategy: str = "median",
-    fill_value=None,
+    reviews_strategy: str = "constant",
+    reviews_fill_value=0,
     scaler: str = "standard",
+    encoding: str = "onehot",
     pca_components=None,
-    numeric_features=None,
     categorical_features=None,
     engineer: bool = False,
     select_k=None,
 ):
-    numeric_features = list(numeric_features or NUMERICAL_FEATURES)
     categorical_features = list(categorical_features or CATEGORICAL_FEATURES)
+    other_numeric = [f for f in NUMERICAL_FEATURES if f != REVIEWS_FEATURE]
     if engineer:
-        numeric_features = numeric_features + ENGINEERED_NUMERIC_FEATURES
+        other_numeric = other_numeric + ENGINEERED_NUMERIC_FEATURES
     scalers = {
-        "standard": StandardScaler(),
-        "minmax": MinMaxScaler(),
-        "none": "passthrough",
+        "standard": StandardScaler,
+        "minmax": MinMaxScaler,
+        "none": lambda: "passthrough",
     }
-    numeric_pipeline = Pipeline(
+    reviews_pipeline = Pipeline(
         steps=[
-            ("imputer", SimpleImputer(strategy=strategy, fill_value=fill_value)),
-            ("scaler", scalers[scaler]),
+            (
+                "imputer",
+                SimpleImputer(strategy=reviews_strategy, fill_value=reviews_fill_value),
+            ),
+            ("scaler", scalers[scaler]()),
         ]
     )
+    numeric_pipeline = Pipeline(
+        steps=[
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", scalers[scaler]()),
+        ]
+    )
+    if encoding == "onehot":
+        encoder = OneHotEncoder(handle_unknown="ignore", sparse_output=False)
+    else:
+        encoder = OrdinalEncoder(
+            handle_unknown="use_encoded_value", unknown_value=-1
+        )
     categorical_pipeline = Pipeline(
         steps=[
             ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+            ("encoder", encoder),
         ]
     )
     columns = ColumnTransformer(
         transformers=[
-            ("num", numeric_pipeline, numeric_features),
+            ("reviews", reviews_pipeline, [REVIEWS_FEATURE]),
+            ("num", numeric_pipeline, other_numeric),
             ("cat", categorical_pipeline, categorical_features),
         ]
     )
@@ -113,8 +129,17 @@ def cross_validate_model(model, train_df: pd.DataFrame) -> dict:
     }
 
 
+def model_factories() -> dict:
+    return {
+        "Linear Regression": LinearRegression,
+        "Decision Tree": lambda: DecisionTreeRegressor(
+            max_depth=10, random_state=RANDOM_STATE
+        ),
+    }
+
+
 def run_e01() -> pd.DataFrame:
-    train_df = load_train_with_missing()
+    train_df, _ = get_train_test()
     options = {
         "Constant 0": ("constant", 0),
         "Median": ("median", None),
@@ -235,15 +260,6 @@ def run_e03() -> pd.DataFrame:
     return result
 
 
-def model_factories() -> dict:
-    return {
-        "Linear Regression": LinearRegression,
-        "Decision Tree": lambda: DecisionTreeRegressor(
-            max_depth=10, random_state=RANDOM_STATE
-        ),
-    }
-
-
 def run_e04() -> pd.DataFrame:
     train_df, _ = get_train_test()
     variants = {
@@ -303,6 +319,28 @@ def run_e05() -> pd.DataFrame:
     return result
 
 
+def run_encoding() -> pd.DataFrame:
+    train_df, _ = get_train_test()
+    encodings = {"One-Hot Encoding": "onehot", "Ordinal Encoding": "ordinal"}
+    rows = []
+    for model_name, make_model in model_factories().items():
+        for encoding_name, encoding in encodings.items():
+            prep = build_preprocessor(encoding=encoding)
+            n_features = prep.fit_transform(get_features(train_df)).shape[1]
+            model = Pipeline(steps=[("prep", prep), ("model", make_model())])
+            rows.append(
+                {
+                    "model": model_name,
+                    "encoding": encoding_name,
+                    "n_features": n_features,
+                    **cross_validate_model(model, train_df),
+                }
+            )
+    result = pd.DataFrame(rows).round(4)
+    save_result(result, "encoding_comparison.csv")
+    return result
+
+
 if __name__ == "__main__":
     runners = {
         "e01": run_e01,
@@ -310,6 +348,7 @@ if __name__ == "__main__":
         "e03": run_e03,
         "e04": run_e04,
         "e05": run_e05,
+        "encoding": run_encoding,
     }
     for name in sys.argv[1:] or list(runners):
         print(name.upper())

@@ -3,7 +3,7 @@ Linear Regression,Original (10 features),229.154,72.1735,0.1061
 Linear Regression,Original + engineered (14 features),228.3354,72.5787,0.1127
 Linear Regression,"Engineered, without neighbourhood",228.7445,72.8189,0.1095
 Linear Regression,Engineered + SelectKBest (k=50),228.5066,72.2812,0.1113
-Decision Tree,Original (10 features),301.3656,72.1499,-0.6366
-Decision Tree,Original + engineered (14 features),297.5209,72.799,-0.6028
-Decision Tree,"Engineered, without neighbourhood",307.0416,73.6802,-0.7104
-Decision Tree,Engineered + SelectKBest (k=50),292.4986,72.5349,-0.5229
+Decision Tree,Original (10 features),299.1183,72.0741,-0.5824
+Decision Tree,Original + engineered (14 features),294.4119,72.5307,-0.5728
+Decision Tree,"Engineered, without neighbourhood",284.1696,72.3969,-0.4337
+Decision Tree,Engineered + SelectKBest (k=50),294.4695,72.7051,-0.556
