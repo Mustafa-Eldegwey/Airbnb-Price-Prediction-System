@@ -1,0 +1,5 @@
+model,encoding,n_features,rmse,mae,r2
+Linear Regression,One-Hot Encoding,235,229.154,72.1735,0.1061
+Linear Regression,Ordinal Encoding,10,230.8645,74.7526,0.0924
+Decision Tree,One-Hot Encoding,235,299.1183,72.0741,-0.5824
+Decision Tree,Ordinal Encoding,10,301.2939,74.7615,-0.6027
