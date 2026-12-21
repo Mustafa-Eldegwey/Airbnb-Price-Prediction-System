@@ -15,6 +15,11 @@ is train-vs-validation behaviour, not a precise estimate. The final numbers in
 train_regression.py use the full grouped 5-fold CV. The test set is untouched
 here.
 
+Preprocessing: the team's shared pipeline by default, same as
+train_regression.py. The preprocessing-variant section (E01-E05 on the
+regression models) needs the scale/PCA switches that only the provisional
+stand-in has, so it runs only with ``--pipeline provisional``.
+
 Run from the repository root after train_regression.py:
 
     python src/regression_experiments.py
@@ -47,8 +52,8 @@ from sklearn.tree import DecisionTreeRegressor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.regression import contract as D  # noqa: E402
-from src.regression.provisional_preprocessing import resolve_preprocessor  # noqa: E402
-from src.train_regression import build_pipeline, model_size_kb  # noqa: E402
+from src.regression import team_pipeline as T  # noqa: E402
+from src.train_regression import build_pipeline, make_preprocessor, model_size_kb  # noqa: E402
 
 COLORS = {"linear_regression": "#1f77b4", "decision_tree": "#d62728", "adaboost": "#2ca02c"}
 DISPLAY = {
@@ -98,7 +103,7 @@ def study_max_depth(X_fit, y_fit, X_val, y_val, numeric, categorical, args) -> p
     rows = []
     depths: List[object] = [2, 3, 4, 6, 8, 10, 12, 16, 20, None]
     for depth in depths:
-        prep = resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale)
+        prep = make_preprocessor(args, numeric, categorical)
         pipe = build_pipeline(DecisionTreeRegressor(random_state=D.RANDOM_STATE, max_depth=depth),
                               prep, args.target_transform)
         row = fit_and_score(pipe, X_fit, y_fit, X_val, y_val)
@@ -141,7 +146,7 @@ def study_adaboost(X_fit, y_fit, X_val, y_val, numeric, categorical, args) -> Di
             kwargs = {"random_state": D.RANDOM_STATE, param: value}
             if param == "n_estimators":
                 kwargs["learning_rate"] = 0.1
-            prep = resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale)
+            prep = make_preprocessor(args, numeric, categorical)
             pipe = build_pipeline(AdaBoostRegressor(**kwargs), prep, args.target_transform)
             row = fit_and_score(pipe, X_fit, y_fit, X_val, y_val)
             row[param] = value
@@ -175,7 +180,7 @@ def study_target_transform(X_fit, y_fit, X_val, y_val, numeric, categorical, arg
             ("decision_tree", lambda: DecisionTreeRegressor(random_state=D.RANDOM_STATE, max_depth=8, min_samples_leaf=20)),
             ("adaboost", lambda: AdaBoostRegressor(random_state=D.RANDOM_STATE, n_estimators=100, learning_rate=0.1)),
         ]:
-            prep = resolve_preprocessor(args.preprocessor, numeric, categorical, scale=args.scale)
+            prep = make_preprocessor(args, numeric, categorical)
             pipe = build_pipeline(factory(), prep, transform)
             row = fit_and_score(pipe, X_fit, y_fit, X_val, y_val)
             row["target_transform"] = transform
@@ -222,7 +227,7 @@ def study_preprocessing_variants(X_fit, y_fit, X_val, y_val, numeric, categorica
             ("linear_regression", LinearRegression),
             ("decision_tree", lambda: DecisionTreeRegressor(random_state=D.RANDOM_STATE, max_depth=8, min_samples_leaf=20)),
         ]:
-            prep = resolve_preprocessor(args.preprocessor, numeric, categorical, **kwargs)
+            prep = make_preprocessor(args, numeric, categorical)
             pipe = build_pipeline(factory(), prep, args.target_transform)
             row = fit_and_score(pipe, X_fit, y_fit, X_val, y_val)
             row["variant"] = label
@@ -310,8 +315,9 @@ def main(argv=None) -> int:
     parser.add_argument("--data", default="data/raw/AB_NYC_2019.csv")
     parser.add_argument("--outdir", default="results/regression")
     parser.add_argument("--target-transform", choices=["log1p", "raw"], default="log1p")
-    parser.add_argument("--preprocessor", choices=["provisional", "shared"], default="provisional")
-    parser.add_argument("--scale", choices=["standard", "minmax", "none"], default="standard")
+    parser.add_argument("--preprocessor", choices=["team", "shared", "provisional"], default="team")
+    parser.add_argument("--scale", choices=["standard", "minmax", "none"], default="standard",
+                        help="provisional stand-in only; the shared pipeline owns its own scalers")
     parser.add_argument("--val-size", type=float, default=0.2)
     parser.add_argument("--skip-curves", action="store_true")
     args = parser.parse_args(argv)
@@ -325,19 +331,30 @@ def main(argv=None) -> int:
     print("Regression experiments")
     print("=" * 78)
 
-    df, _ = D.base_clean(D.load_raw(args.data))
-    train_df, test_df, _ = D.group_split(df)  # test stays untouched in this script
-    numeric, categorical, contract_source = D.load_feature_contract()
+    using_team = args.preprocessor in ("team", "shared")
+    if using_team:
+        team = T.load_data()
+        train_df, test_df = team["train_df"], team["test_df"]  # test stays untouched here
+        numeric = team["feature_contract"]["numeric"]
+        categorical = team["feature_contract"]["categorical"]
+        contract_source = team["feature_contract"]["source"]
+        frame = T.input_frame
+    else:
+        df, _ = D.base_clean(D.load_raw(args.data))
+        train_df, test_df, _ = D.group_split(df)  # test stays untouched in this script
+        numeric, categorical, contract_source = D.load_feature_contract()
+        frame = lambda d: D.feature_frame(d, numeric, categorical)[0]  # noqa: E731
 
     splitter = GroupShuffleSplit(n_splits=1, test_size=args.val_size, random_state=D.RANDOM_STATE)
-    fit_idx, val_idx = next(splitter.split(train_df, groups=train_df[D.GROUP_COL]))
+    fit_idx, val_idx = next(splitter.split(train_df, groups=train_df[T.GROUP_COL]))
     fit_df, val_df = train_df.iloc[fit_idx], train_df.iloc[val_idx]
-    X_fit, y_fit = D.feature_frame(fit_df, numeric, categorical)
-    X_val, y_val = D.feature_frame(val_df, numeric, categorical)
+    X_fit, y_fit = frame(fit_df), fit_df[T.TARGET].astype(float)
+    X_val, y_val = frame(val_df), val_df[T.TARGET].astype(float)
     print(f"curve split : {len(fit_df)} fit / {len(val_df)} validation rows (from the training set only)")
     print(f"contract    : {contract_source}")
 
-    results = {"curve_split": {"rows_fit": len(fit_df), "rows_validation": len(val_df),
+    results = {"pipeline": args.preprocessor,
+               "curve_split": {"rows_fit": len(fit_df), "rows_validation": len(val_df),
                                "random_state": D.RANDOM_STATE}}
 
     if not args.skip_curves:
@@ -368,10 +385,16 @@ def main(argv=None) -> int:
         tt.to_csv(os.path.join(tabledir, "target_transform.csv"), index=False)
         results["target_transform"] = tt[["model", "target_transform", "val_RMSE", "val_R2"]].to_dict("records")
 
-        print("\n[4/4] preprocessing variants (provisional)")
-        pv = study_preprocessing_variants(X_fit, y_fit, X_val, y_val, numeric, categorical, args)
-        pv.to_csv(os.path.join(tabledir, "preprocessing_variants_provisional.csv"), index=False)
-        results["preprocessing_variants"] = pv[["variant", "model", "val_RMSE", "val_R2"]].to_dict("records")
+        if using_team:
+            print("\n[4/4] preprocessing variants: skipped - the shared pipeline has no "
+                  "scale/PCA switches; those experiments (E01-E05) belong to the "
+                  "preprocessing track. Run with --pipeline provisional to reproduce the "
+                  "stand-in variants.")
+        else:
+            print("\n[4/4] preprocessing variants (provisional)")
+            pv = study_preprocessing_variants(X_fit, y_fit, X_val, y_val, numeric, categorical, args)
+            pv.to_csv(os.path.join(tabledir, "preprocessing_variants_provisional.csv"), index=False)
+            results["preprocessing_variants"] = pv[["variant", "model", "val_RMSE", "val_R2"]].to_dict("records")
 
     print("\n[E06/E07] default vs tuned, tree vs adaboost")
     compare_saved_runs(args)
