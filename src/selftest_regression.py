@@ -1,9 +1,9 @@
 """Self-check: do the saved artifacts actually work?
 
-Run this before saying the regression part is done, and again after dropping
-in the team's shared preprocessing:
+Run this before saying the regression part is done:
 
-    python src/selftest_regression.py
+    python src/selftest_regression.py                      # team shared pipeline
+    python src/selftest_regression.py --pipeline provisional
 
 It re-loads every saved model, predicts on the same held-out split the metrics
 came from, and compares the result with the numbers written in
@@ -14,6 +14,7 @@ failure mode that would embarrass the team in the discussion.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -25,15 +26,23 @@ from sklearn.metrics import mean_absolute_error, r2_score
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.regression import contract as D  # noqa: E402
+from src.regression import team_pipeline as T  # noqa: E402
 
 MODELS = ["linear_regression", "decision_tree", "adaboost"]
 TOLERANCE = 0.02  # 2% relative difference is enough to catch a stale artifact
 
 
-def main() -> int:
-    data_path = "data/raw/AB_NYC_2019.csv"
-    modeldir = "models/regression"
-    outdir = "results/regression"
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--pipeline", choices=["team", "shared", "provisional"], default="team")
+    parser.add_argument("--data", default="data/raw/AB_NYC_2019.csv")
+    parser.add_argument("--modeldir", default="models/regression")
+    parser.add_argument("--outdir", default="results/regression")
+    args = parser.parse_args(argv)
+
+    data_path = args.data
+    modeldir = args.modeldir
+    outdir = args.outdir
     failures = []
 
     print("=" * 70)
@@ -43,11 +52,20 @@ def main() -> int:
     if not os.path.exists(data_path):
         print(f"FAIL  dataset missing at {data_path}")
         return 1
-    df, _ = D.base_clean(D.load_raw(data_path))
-    train_df, test_df, _ = D.group_split(df)
-    numeric, categorical, contract = D.load_feature_contract()
-    X_test, y_test = D.feature_frame(test_df, numeric, categorical)
-    print(f"data     : {len(df):,} rows, test = {len(test_df):,} rows, contract = {contract}")
+    if args.pipeline in ("team", "shared"):
+        team = T.load_data()
+        train_df, test_df = team["train_df"], team["test_df"]
+        X_test, y_test = T.input_frame(test_df), T.target_series(test_df)
+        contract = team["feature_contract"]["source"]
+        n_rows = team["cleaning"]["rows_clean"]
+    else:
+        df, _ = D.base_clean(D.load_raw(data_path))
+        train_df, test_df, _ = D.group_split(df)
+        numeric, categorical, contract = D.load_feature_contract()
+        X_test, y_test = D.feature_frame(test_df, numeric, categorical)
+        n_rows = len(df)
+    print(f"pipeline : {args.pipeline}")
+    print(f"data     : {n_rows:,} rows, test = {len(test_df):,} rows, contract = {contract}")
 
     tuned_path = os.path.join(outdir, "tables", "metrics_tuned.csv")
     reported = pd.read_csv(tuned_path).set_index("model") if os.path.exists(tuned_path) else None
