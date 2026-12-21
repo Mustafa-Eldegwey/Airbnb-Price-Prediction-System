@@ -1,0 +1,7 @@
+cluster,name,train_pct,test_pct
+0,Private Rooms - Brooklyn (Multi-Listing Hosts),20.5,20.86
+1,Entire Homes - Manhattan,41.52,41.97
+2,Entire Homes - Brooklyn (Well-Reviewed),11.5,11.69
+3,"Entire Homes - Manhattan (Multi-Listing Hosts, High Availability)",1.43,0.0
+4,Private Rooms - Manhattan (No Reviews),16.3,16.96
+5,"Entire Homes - Manhattan (Long-Stay, Multi-Listing Hosts, High Availability)",8.75,8.51
