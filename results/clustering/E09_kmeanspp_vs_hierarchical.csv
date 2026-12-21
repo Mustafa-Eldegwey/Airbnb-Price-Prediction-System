@@ -1,0 +1,5 @@
+method,linkage,train_time_s,n_iter,silhouette,davies_bouldin,calinski_harabasz,smallest_cluster_pct
+K-Means++,-,0.1299,23.0,0.2653,1.3158,840.844,1.25
+Hierarchical,ward,1.0744,,0.2467,1.3449,773.7702,1.25
+Hierarchical,complete,1.0385,,0.3577,0.8658,375.3549,0.075
+Hierarchical,average,1.033,,0.4793,0.5746,128.3735,0.05

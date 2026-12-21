@@ -1,0 +1,13 @@
+feature_set,n_columns,k,silhouette,davies_bouldin,calinski_harabasz
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,3,0.1844,2.0259,5958.4874
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,4,0.1428,1.8833,5566.7108
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,5,0.157,1.6364,5412.3952
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,6,0.169,1.576,5313.5879
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,7,0.179,1.5038,5337.4422
+"Shared full pipeline (239 cols, with neighbourhood one-hot)",239,8,0.1818,1.3739,5228.5916
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,3,0.2281,1.7255,8050.1823
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,4,0.2238,1.6019,7571.0741
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,5,0.2403,1.3965,7692.0383
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,6,0.2598,1.3332,7840.8043
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,7,0.2101,1.3536,7446.7034
+"Clustering pipeline (17 cols, no neighbourhood / raw lat-lon)",17,8,0.2135,1.2375,7596.2411
