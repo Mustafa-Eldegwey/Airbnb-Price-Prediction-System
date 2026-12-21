@@ -1,0 +1,7 @@
+cluster,name,size,size_pct,top_borough,top_borough_pct,top_room_type,top_room_type_pct,avg_distance_to_center_km,avg_availability_365,median_minimum_nights,pct_long_stay,avg_number_of_reviews,pct_without_reviews,avg_host_listings,pct_multi_listing_host,median_price_post_hoc
+0,"Entire Homes - Manhattan (Long-Stay, High Availability)",53,0.14,Manhattan,62.26,Entire home/apt,60.38,5.86,227.74,365.0,100.0,6.28,47.17,1.68,15.09,115.0
+1,"Entire Homes - Manhattan (Long-Stay, Multi-Listing Hosts, High Availability)",3931,10.04,Manhattan,66.52,Entire home/apt,72.5,5.15,231.56,30.0,91.61,6.54,40.42,60.8,71.86,142.0
+2,Private Rooms - Brooklyn (Multi-Listing Hosts),8216,20.99,Brooklyn,45.34,Private room,66.83,9.36,170.19,2.0,0.01,20.28,1.63,3.93,91.98,80.0
+3,Entire Homes - Manhattan,16056,41.02,Manhattan,48.09,Entire home/apt,60.66,6.37,58.0,3.0,0.0,12.86,0.0,1.01,0.49,120.0
+4,Entire Homes - Brooklyn (Well-Reviewed),4529,11.57,Brooklyn,41.78,Entire home/apt,53.9,7.67,166.4,2.0,0.44,113.17,0.0,1.81,35.59,100.0
+5,Private Rooms - Manhattan (No Reviews),6355,16.24,Manhattan,45.84,Private room,50.83,6.77,64.36,2.0,0.0,0.0,100.0,1.73,19.23,110.0
