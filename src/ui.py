@@ -272,12 +272,15 @@ def render_manual_prediction(df, task, show_title=True):
                     float(row["above_budget_probability"]),
                     text="Above Budget Probability"
                 )
-
             elif task == "clustering":
 
                 st.metric(
                     "Assigned Cluster",
                     str(result["cluster"].iloc[0])
+                )
+
+                st.subheader(
+                    result["cluster_name"].iloc[0]
                 )
 
         except Exception as error:

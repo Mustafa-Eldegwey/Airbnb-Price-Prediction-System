@@ -54,7 +54,20 @@ def render_clustering_dashboard(df, style_chart):
 
     with profiles_tab:
 
-        profiles_path = CLUSTER_DIR / "cluster_profiles.csv"
+        selected_model = st.session_state.get(
+            "clustering_model",
+            "K-Means++"
+        )
+
+        filename = (
+            "cluster_profiles_random.csv"
+            if selected_model == "K-Means Random"
+            else "cluster_profiles.csv"
+        )
+
+        profiles_path = CLUSTER_DIR / filename
+
+        st.caption(f"Model: {selected_model}")
 
         if not profiles_path.exists():
 
@@ -206,13 +219,15 @@ def render_clustering_dashboard(df, style_chart):
 
             st.divider()
 
-            st.subheader("Cluster Profile Heatmap")
+            if selected_model == "K-Means++":
 
-            show_image("cluster_profiles_heatmap.png")
+                st.subheader("Cluster Profile Heatmap")
 
-            st.subheader("Cluster Distribution in PCA Space")
+                show_image("cluster_profiles_heatmap.png")
 
-            show_image("pca_clusters.png")
+                st.subheader("Cluster Distribution in PCA Space")
+
+                show_image("pca_clusters.png")
 
             st.subheader("Complete Cluster Profiles")
 

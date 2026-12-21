@@ -1,6 +1,7 @@
 import joblib
 from src.config import RESULTS_DIR
 import pandas as pd
+import json
 
 from src.config import (
     REGRESSION_MODELS,
@@ -121,6 +122,30 @@ def predict_cluster(data, model_name):
 
     clusters = model.predict(validated_data)
 
+    filename = (
+        "cluster_names_random.json"
+        if model_name == "K-Means Random"
+        else "cluster_names.json"
+    )
+
+    names_path = CLUSTERING_MODELS[model_name].parent / filename
+
+    if not names_path.exists():
+        names_path = RESULTS_DIR / "clustering" / filename
+
+    cluster_names = {}
+
+    if names_path.exists():
+        with open(names_path, encoding="utf-8") as file:
+            cluster_names = json.load(file)
+
     return pd.DataFrame({
-        "cluster": clusters
+        "cluster": clusters,
+        "cluster_name": [
+            cluster_names.get(
+                str(cluster),
+                f"Cluster {cluster} (Name unavailable)"
+            )
+            for cluster in clusters
+        ]
     })
