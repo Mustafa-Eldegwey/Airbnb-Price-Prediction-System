@@ -1,6 +1,6 @@
 model,k,train_time_s,n_iter,inertia,model_size_kb,silhouette,davies_bouldin,calinski_harabasz,test_silhouette,test_davies_bouldin,test_calinski_harabasz
-K-Means Random,6,0.562,44.0,209790.8461,159.5,0.2447,1.3313,6982.5743,0.2492,1.3333,1785.9096
-K-Means++,6,0.487,23.0,198298.8404,159.5,0.2598,1.3332,7840.8043,0.2483,1.4831,1810.2231
-"Hierarchical (ward, 4000-listing sample)",6,1.074,,,,0.2467,1.3449,773.7702,,,
-"Hierarchical (complete, 4000-listing sample)",6,1.038,,,,0.3577,0.8658,375.3549,,,
-"Hierarchical (average, 4000-listing sample)",6,1.033,,,,0.4793,0.5746,128.3735,,,
+K-Means Random,6,0.42,44.0,209790.8461,159.5,0.2447,1.3313,6982.5743,0.2492,1.3333,1785.9096
+K-Means++,6,0.445,23.0,198298.8404,159.5,0.2598,1.3332,7840.8043,0.2483,1.4831,1810.2231
+"Hierarchical (ward, 4000-listing sample)",6,0.88,,,,0.2467,1.3449,773.7702,,,
+"Hierarchical (complete, 4000-listing sample)",6,0.802,,,,0.3577,0.8658,375.3549,,,
+"Hierarchical (average, 4000-listing sample)",6,0.861,,,,0.4793,0.5746,128.3735,,,

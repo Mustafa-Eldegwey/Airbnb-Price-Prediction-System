@@ -6,7 +6,9 @@ Run from the project root:
 Outputs
     models/clustering/kmeans_random.joblib   (Pipeline: preprocessing + K-Means, Random init)
     models/clustering/kmeans_plus.joblib     (Pipeline: preprocessing + K-Means++)
-    models/clustering/cluster_names.json     (cluster id -> readable name, for the app)
+    models/clustering/cluster_names.json     (K-Means++ cluster id -> readable name, for the app)
+    models/clustering/cluster_names_random.json  (K-Means Random cluster id -> name; the ids of the
+                                                  two models are NOT the same clusters)
     results/clustering/*.csv, *.png          (experiments E08 / E09, metrics, profiles, plots)
 """
 import json
@@ -47,7 +49,8 @@ from src.preprocessing import build_preprocessor
 warnings.filterwarnings("ignore", category=FutureWarning)
 
 RESULTS_CLUSTERING = RESULTS_DIR / "clustering"
-CLUSTER_NAMES_PATH = MODELS_DIR / "clustering" / "cluster_names.json"
+CLUSTER_NAMES_PATH = MODELS_DIR / "clustering" / "cluster_names.json"                  # K-Means++ ids
+CLUSTER_NAMES_RANDOM_PATH = MODELS_DIR / "clustering" / "cluster_names_random.json"   # K-Means Random ids
 
 K_RANGE = list(range(2, 11))
 SILHOUETTE_SAMPLE = 10_000          # silhouette on the full train set is too slow
@@ -430,6 +433,17 @@ def main():
     }).round(2)
     stability.insert(0, "name", [names[i] for i in stability.index])
     stability.to_csv(RESULTS_CLUSTERING / "cluster_stability_train_vs_test.csv", index_label="cluster")
+
+    # K-Means Random converges to a different partition, so its cluster ids do not match the
+    # K-Means++ ids. Give it its own profiles and names so the app never mixes the two.
+    random_model, _ = fitted["K-Means Random"]
+    random_profile = build_profiles(train_df, random_model.labels_)
+    random_names = name_clusters(random_profile)
+    random_profile.insert(0, "name", [random_names[i] for i in random_profile.index])
+    random_profile.to_csv(RESULTS_CLUSTERING / "cluster_profiles_random.csv", index_label="cluster")
+    CLUSTER_NAMES_RANDOM_PATH.write_text(
+        json.dumps({str(k_): v for k_, v in random_names.items()}, indent=2), encoding="utf-8"
+    )
 
     save_plots(sweep, runs, e09, Z_train, labels, sample_idx, profile.drop(columns="name"), names, k)
 
